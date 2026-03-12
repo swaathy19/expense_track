@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Friends Monthly Expense Tracker</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+
+body{
+font-family:Arial;
+background:linear-gradient(to right,#74ebd5,#ACB6E5);
+text-align:center;
+margin:0;
+}
+
+.container{
+width:90%;
+max-width:950px;
+margin:auto;
+background:white;
+padding:20px;
+margin-top:30px;
+border-radius:10px;
+box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+
+input,select{
+padding:8px;
+margin:5px;
+}
+
+button{
+padding:8px 12px;
+border:none;
+border-radius:5px;
+cursor:pointer;
+}
+
+.addBtn{background:green;color:white;}
+.deleteBtn{background:red;color:white;}
+.editBtn{background:orange;color:white;}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:10px;
+}
+
+th{
+background:#4CAF50;
+color:white;
+}
+
+.itemRow{
+margin-bottom:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Friends Monthly Expense Tracker</h1>
+
+<div class="container">
+
+<h3>Pavi | Divii | Sureka | Rasi | Swaathy</h3>
+
+<input type="date" id="date">
+
+<select id="friend">
+<option>Pavi</option>
+<option>Divii</option>
+<option>Sureka</option>
+<option>Rasi</option>
+<option>Swaathy</option>
+</select>
+
+<h3>Items Purchased</h3>
+
+<div id="itemsContainer">
+
+<div class="itemRow">
+<input type="text" placeholder="Item Name" class="itemName">
+<input type="number" placeholder="Amount" class="itemAmount">
+</div>
+
+</div>
+
+<button onclick="addItemRow()">+ Add Another Item</button>
+
+<br><br>
+
+<button class="addBtn" onclick="addExpense()">Add Expense</button>
+
+<table id="expenseTable">
+
+<tr>
+<th>Date</th>
+<th>Items Purchased</th>
+<th>Paid By</th>
+<th>Total Amount</th>
+<th>Each Share</th>
+<th>Action</th>
+</tr>
+
+</table>
+
+<h3>Total Expense: ₹ <span id="total">0</span></h3>
+<h3>Each Friend Share: ₹ <span id="share">0</span></h3>
+
+</div>
+
+<script>
+
+const API="https://script.google.com/macros/s/AKfycbwlawgrUC5Bgbrkz6_mLLTUDFFpwYfqRoEGNZdM_1cYkKTItwFAKbE0kVvGm5gN0GwS/exec";
+
+let total=0;
+
+function addItemRow(){
+
+let div=document.createElement("div");
+div.className="itemRow";
+
+div.innerHTML=`
+<input type="text" placeholder="Item Name" class="itemName">
+<input type="number" placeholder="Amount" class="itemAmount">
+`;
+
+document.getElementById("itemsContainer").appendChild(div);
+
+}
+
+function addExpense(){
+
+let date=document.getElementById("date").value;
+let friend=document.getElementById("friend").value;
+
+let items=document.getElementsByClassName("itemName");
+let amounts=document.getElementsByClassName("itemAmount");
+
+let itemList=[];
+let dayTotal=0;
+
+for(let i=0;i<items.length;i++){
+
+let item=items[i].value;
+let amount=Number(amounts[i].value);
+
+if(item!="" && amount!=""){
+
+itemList.push(item+" - ₹"+amount);
+dayTotal+=amount;
+
+}
+
+}
+
+let eachShare=(dayTotal/5).toFixed(2);
+
+/* SAVE TO GOOGLE SHEET */
+
+fetch(API,{
+method:"POST",
+body:JSON.stringify({
+date:date,
+items:itemList.join(", "),
+paidBy:friend,
+amount:dayTotal
+})
+});
+
+let table=document.getElementById("expenseTable");
+
+let row=table.insertRow();
+
+row.insertCell(0).innerHTML=date;
+row.insertCell(1).innerHTML=itemList.join("<br>");
+row.insertCell(2).innerHTML=friend;
+row.insertCell(3).innerHTML="₹"+dayTotal;
+row.insertCell(4).innerHTML="₹"+eachShare;
+
+let action=row.insertCell(5);
+
+/* DELETE */
+
+let del=document.createElement("button");
+del.innerHTML="Delete";
+del.className="deleteBtn";
+
+del.onclick=function(){
+
+table.deleteRow(row.rowIndex);
+
+total=total-dayTotal;
+
+updateTotals();
+
+}
+
+action.appendChild(del);
+
+total+=dayTotal;
+
+updateTotals();
+
+document.getElementById("itemsContainer").innerHTML=`
+<div class="itemRow">
+<input type="text" placeholder="Item Name" class="itemName">
+<input type="number" placeholder="Amount" class="itemAmount">
+</div>
+`;
+
+}
+
+function updateTotals(){
+
+document.getElementById("total").innerText=total;
+document.getElementById("share").innerText=(total/5).toFixed(2);
+
+}
+
+</script>
+
+</body>
+</html>
